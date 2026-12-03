@@ -1041,10 +1041,6 @@ K_{(p,q),(r,s)} = (K_x)_{pr}(K_y)_{qs}.
 Consequently, the two-dimensional Gibbs kernel is a Kronecker product of one-dimensional kernels, with the factor order determined by the chosen vectorization convention.
 \end{proposition}
 
-\begin{proof}
-By definition, $K_{(p,q),(r,s)} = \exp\bigl( -\frac{(x_p-x_r)^2+(y_q-y_s)^2}{\varepsilon} \bigr) = \exp\bigl( -\frac{(x_p-x_r)^2}{\varepsilon} \bigr) \exp\bigl( -\frac{(y_q-y_s)^2}{\varepsilon} \bigr) = (K_x)_{pr}(K_y)_{qs}$. For example, under column-major vectorization, $K=K_y\otimes K_x$. Under row-major vectorization, the factors appear in the opposite order.
-\end{proof}
-
 \begin{proposition}[Fast application of the kernel]
 \label{prop:fast-kernel-application}
 Let $V\in\mathbb{R}^{N_x\times N_y}$ be a two-dimensional array. The application of the full kernel to the vectorized array can be computed, after reshaping, as
@@ -1055,11 +1051,22 @@ Let $V\in\mathbb{R}^{N_x\times N_y}$ be a two-dimensional array. The application
 \end{proposition}
 
 \begin{proof}
-Using \eqref{eq:separable-kernel}, the action of the kernel is $\mathcal{K}(V)_{p,q} = \sum_{r=1}^{N_x} \sum_{s=1}^{N_y} K_{(p,q),(r,s)}V_{r,s} = \sum_{r=1}^{N_x} \sum_{s=1}^{N_y} (K_x)_{pr}(K_y)_{qs}V_{r,s} = \sum_{r=1}^{N_x} (K_x)_{pr} \bigl( \sum_{s=1}^{N_y} V_{r,s}(K_y)_{qs} \bigr)$. The inner sum is the $(r,q)$-entry of $VK_y^\top$. Therefore the outer sum is the $(p,q)$-entry of $K_x(VK_y^\top)$. Hence $\mathcal{K}(V)=K_xVK_y^\top$.
+Using \eqref{eq:separable-kernel}, the action of the kernel is 
+\[\mathcal{K}(V)_{p,q} = \sum_{r=1}^{N_x} \sum_{s=1}^{N_y} K_{(p,q),(r,s)}V_{r,s} = \sum_{r=1}^{N_x} \sum_{s=1}^{N_y} (K_x)_{pr}(K_y)_{qs}V_{r,s} = \sum_{r=1}^{N_x} (K_x)_{pr} \bigl( \sum_{s=1}^{N_y} V_{r,s}(K_y)_{qs} \bigr).\] 
+The inner sum is the $(r,q)$-entry of $VK_y^\top$. Therefore the outer sum is the $(p,q)$-entry of $K_x(VK_y^\top). $ 
+Hence $\mathcal{K}(V)=K_xVK_y^\top$.
 \end{proof}
 
 \begin{remark}[Computational complexity and Sinkhorn iterations]
-Consider a square grid with $N$ points along each axis ($N^2$ grid points total). A direct representation of the full Gibbs kernel requires storing $N^4$ matrix entries and $O(N^4)$ operations for a matrix-vector multiplication. By Proposition~\ref{prop:fast-kernel-application}, the full multiplication can instead be carried out using two one-dimensional matrix products, reducing storage to $O(N^2)$ and arithmetic complexity to $O(N^3)$. Furthermore, on a uniform grid, the one-dimensional kernels are Toeplitz matrices, so their actions can be implemented via zero-padded FFT convolutions, further reducing the complexity to $O(N^2\log N)$. For a two-dimensional transport problem, the quantities $Kv$ and $K^\top u$ appearing in Sinkhorn's algorithm can be computed through this separable kernel application \eqref{eq:kernel-matrix-product}. Thus, one can perform entropic transport on a $64\times64$ grid without explicitly storing the full $4096\times4096$ matrix. This construction will also be used in the generalized Sinkhorn iterations of the entropic JKO scheme in Phase 3.
+Consider a square grid with $N$ points along each axis ($N^2$ grid points total). 
+A direct representation of the full Gibbs kernel requires storing $N^4$ matrix entries and $O(N^4)$ operations for a matrix-vector multiplication. 
+
+However by Proposition~\ref{prop:fast-kernel-application}, the full multiplication can instead be carried out using two one-dimensional matrix products, 
+reducing storage to $O(N^2)$ and arithmetic complexity to $O(N^3)$. Furthermore, on a uniform grid, the one-dimensional kernels are Toeplitz matrices, 
+so their actions can be implemented via zero-padded FFT convolutions, further reducing the complexity to $O(N^2\log N)$. 
+
+For a two-dimensional transport problem, the quantities $Kv$ and $K^\top u$ appearing in Sinkhorn's algorithm can be computed through this separable kernel application \eqref{eq:kernel-matrix-product}. 
+Thus, one can perform entropic transport on a $64\times64$ grid without explicitly storing the full $4096\times4096$ matrix. This construction will also be used in the generalized Sinkhorn iterations of the entropic JKO scheme in Phase 3.
 \end{remark}
 
 \newpage\printbibliography
