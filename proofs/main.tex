@@ -1069,6 +1069,270 @@ For a two-dimensional transport problem, the quantities $Kv$ and $K^\top u$ appe
 Thus, one can perform entropic transport on a $64\times64$ grid without explicitly storing the full $4096\times4096$ matrix. This construction will also be used in the generalized Sinkhorn iterations of the entropic JKO scheme in Phase 3.
 \end{remark}
 
+\section{Wasserstein Gradient Flows and the Entropic JKO Scheme}
+
+In balanced optimal transport, both marginals of the plan are fixed.
+We now prescribe only the distribution at the current time. The other
+marginal is chosen by balancing the cost of moving mass against the
+decrease in free energy. On Cartesian grids, the kernel products in the
+resulting iteration can be evaluated using Proposition~\ref{prop:fast-kernel-application}.
+
+\subsection{The JKO Scheme}
+
+Let $\Omega\subset\mathbb R^d$ be a bounded convex domain with smooth boundary.
+We identify an absolutely continuous probability measure with its density.
+For $V\in C^2(\overline\Omega)$, consider the free energy
+\begin{equation}\label{eq:jko-energy}
+\mathcal F(\rho)=\int_\Omega V(x)\rho(x)\,dx
++\int_\Omega\rho(x)\log\rho(x)\,dx,
+\end{equation}
+with $0\log 0=0$ and $\mathcal F=+\infty$ on measures without a density.
+
+\begin{definition}[Jordan--Kinderlehrer--Otto scheme]
+Given an initial probability density $\rho^0$ of finite energy and a time
+step $\tau>0$, define recursively
+\begin{equation}\label{eq:jko-step}
+\boxed{\rho^{k+1}\in\operatorname*{argmin}_{\rho\in\mathcal P_2(\overline\Omega)}
+\left\{\frac{1}{2\tau}W_2^2(\rho,\rho^k)+\mathcal F(\rho)\right\}.}
+\end{equation}
+Here $\mathcal P_2(\overline\Omega)$ denotes the space of probability
+measures with finite second moment.
+\end{definition}
+
+Taking $\rho^k$ as a competitor in \eqref{eq:jko-step} gives
+\begin{equation}\label{eq:jko-energy-bound}
+\frac{1}{2\tau}W_2^2(\rho^{k+1},\rho^k)
+\leq\mathcal F(\rho^k)-\mathcal F(\rho^{k+1}).
+\end{equation}
+This inequality controls the error in the passage to continuous time.
+
+\begin{proposition}[First variation of a JKO step]
+Let $\rho=\rho^{k+1}$ be a smooth, strictly positive minimizer and let
+$T$ be an optimal map for the quadratic cost from $\rho$ to $\rho^k$.
+Then, almost everywhere in $\Omega$,
+\begin{equation}\label{eq:jko-v}
+\boxed{\frac{x-T(x)}{\tau}=-\nabla V(x)-\nabla\log\rho(x).}
+\end{equation}
+\end{proposition}
+
+\begin{proof}
+Fix $\eta\in C_c^\infty(\Omega;\mathbb R^d)$ and set
+$S_s=\operatorname{Id}+s\eta$. For sufficiently small $|s|$, $S_s$ is a
+diffeomorphism of $\Omega$ onto itself. Set $\rho_s=(S_s)_\#\rho$.
+Since $(S_s,T)_\#\rho$ couples $\rho_s$ and $\rho^k$,
+\[
+W_2^2(\rho_s,\rho^k)\leq\int_\Omega|S_s(x)-T(x)|^2\rho(x)\,dx,
+\]
+with equality at $s=0$. Hence the function
+\[
+g(s)=\frac{1}{2\tau}\int_\Omega|S_s(x)-T(x)|^2\rho(x)\,dx+\mathcal F(\rho_s)
+\]
+satisfies $g(s)\geq g(0)$ by minimality of $\rho$. Thus $g'(0)=0$.
+This argument avoids differentiating the optimal map with respect to $s$.
+
+The change of variables $y=S_s(x)$ yields
+$\rho_s(S_s(x))\det(I+sD\eta(x))=\rho(x)$. Consequently,
+\[
+\mathcal F(\rho_s)=\int_\Omega
+[V(S_s(x))+\log\rho(x)-\log\det(I+sD\eta(x))]\rho(x)\,dx.
+\]
+Using $\left.\frac{d}{ds}\log\det(I+sA)\right|_{s=0}=\operatorname{tr}(A)$ gives
+\[
+0=g'(0)=\int_\Omega
+\left[\left(\frac{x-T(x)}{\tau}+\nabla V(x)\right)\cdot\eta(x)
+-\operatorname{div}\eta(x)\right]\rho(x)\,dx.
+\]
+Integration by parts in the last term yields
+\[
+\int_\Omega\left[\rho(x)\frac{x-T(x)}{\tau}
++\rho(x)\nabla V(x)+\nabla\rho(x)\right]\cdot\eta(x)\,dx=0.
+\]
+Since $\eta$ is arbitrary and $\rho>0$, division by $\rho$ gives
+\eqref{eq:jko-v}.
+\end{proof}
+
+\begin{corollary}[Formal Fokker--Planck limit]
+Under the preceding smoothness assumptions, the formal limit of
+\eqref{eq:jko-step} as $\tau\downarrow0$ is
+\begin{equation}\label{eq:jko-pde}
+\boxed{\partial_t\rho=\Delta\rho+\operatorname{div}(\rho\nabla V),}
+\qquad
+(\nabla\rho+\rho\nabla V)\cdot n=0\quad\text{on }\partial\Omega,
+\end{equation}
+where $n$ denotes the outward unit normal.
+\end{corollary}
+
+\begin{proof}
+For $\varphi\in C^2(\overline\Omega)$, the identity $T_\#\rho^{k+1}=\rho^k$,
+Taylor's formula and \eqref{eq:jko-v} give
+\begin{align*}
+\int_\Omega\varphi(\rho^{k+1}-\rho^k)\,dx
+&=\int_\Omega[\varphi(x)-\varphi(T(x))]\rho^{k+1}(x)\,dx\\
+&=-\tau\int_\Omega\nabla\varphi\cdot
+(\nabla\rho^{k+1}+\rho^{k+1}\nabla V)\,dx+R_k,
+\end{align*}
+where $|R_k|\leq\frac12\|D^2\varphi\|_\infty W_2^2(\rho^{k+1},\rho^k)$.
+Summing \eqref{eq:jko-energy-bound} over $k$ therefore gives
+\[
+\sum_{k=0}^{N-1}|R_k|\leq\tau\|D^2\varphi\|_\infty
+\bigl(\mathcal F(\rho^0)-\inf\mathcal F\bigr).
+\]
+The right-hand side tends to zero since Jensen's inequality gives
+$\mathcal F\geq\min_{\overline\Omega}V-\log|\Omega|$.
+Summing the discrete identity and assuming sufficient convergence of the
+densities and their gradients as $N\tau\to t$ and $\tau\downarrow0$, we obtain
+\[
+\int_\Omega\varphi(\rho(t)-\rho^0)\,dx
+=-\int_0^t\int_\Omega\nabla\varphi\cdot
+(\nabla\rho(s)+\rho(s)\nabla V)\,dx\,ds.
+\]
+Differentiating in time and integrating by parts in space gives the interior
+equation for compactly supported tests. Since the trace of $\varphi$ is
+arbitrary, the normal component of the flux must also vanish.
+\end{proof}
+
+\begin{remark}
+For $V=0$, \eqref{eq:jko-pde} reduces to the heat equation. For general $V$,
+the Gibbs density $\rho_\infty=e^{-V}/\int_\Omega e^{-V(x)}\,dx$ satisfies
+$\nabla\rho_\infty+\rho_\infty\nabla V=0$. It therefore provides a stationary
+solution against which the numerical scheme can be tested.
+\end{remark}
+
+\subsection{Entropic JKO and Generalized Sinkhorn Iterations}
+
+Consider a uniform grid with cell centers $x_1,\ldots,x_n$ and common cell
+volume $h$. Write $r=\rho^k\in\mathbb R_{++}^n$ for the current vector of
+cell masses, with $\mathbf1^\top r=1$. The density in cell $i$ is $r_i/h$.
+Setting $V_i=V(x_i)$, we use the discrete energy
+\[
+\mathcal F_h(q)=\sum_{i=1}^n(V_iq_i+q_i\log q_i),\qquad q\in\mathbb R_+^n.
+\]
+Indeed, replacing $\log q_i$ by $\log(q_i/h)$ changes the energy by the
+constant $-\log h$ on the probability simplex. We use the displayed
+extension of $\mathcal F_h$ to all nonnegative vectors in the proximal step.
+
+Let $C_{ij}=|x_i-x_j|^2$, $\varepsilon>0$ and $\xi_{ij}=e^{-C_{ij}/\varepsilon}$.
+Multiplying \eqref{eq:jko-step} by $2\tau$ and writing the transport cost
+in terms of a plan leaves only the column constraint $\pi^\top\mathbf1=r$.
+Since
+\[
+\varepsilon\operatorname{KL}(\pi\mid\xi)
+=\langle C,\pi\rangle+\varepsilon\sum_{i,j}\pi_{ij}(\log\pi_{ij}-1)
++\varepsilon\sum_{i,j}\xi_{ij},
+\]
+the entropic approximation of Peyr\'e is
+\begin{equation}\label{eq:jko-entropic}
+\min_{\substack{\pi\geq0\\\pi^\top\mathbf1=r}}
+\left\{\varepsilon\operatorname{KL}(\pi\mid\xi)
++2\tau\mathcal F_h(\pi\mathbf1)\right\},
+\qquad \rho^{k+1}=\pi\mathbf1.
+\end{equation}
+
+\begin{remark}[Choice of reference measure]
+In \eqref{eq:entropic-primal}, both marginals were fixed. Here $q=\pi\mathbf1$
+varies, and for positive marginals
+\[
+\operatorname{KL}(\pi\mid qr^\top)
+=\sum_{i,j}\pi_{ij}\log\pi_{ij}-\sum_i q_i\log q_i-\sum_j r_j\log r_j.
+\]
+The middle term depends on the unknown distribution. Regularizing the cost
+with the product of the marginals as reference would thus change the problem.
+\end{remark}
+
+\begin{definition}[KL proximal map]
+For $\sigma=2\tau/\varepsilon$ and $z\in\mathbb R_{++}^n$, define
+\begin{equation}\label{eq:jko-prox}
+\operatorname{prox}^{\operatorname{KL}}_{\sigma\mathcal F_h}(z)
+=\operatorname*{argmin}_{q\in\mathbb R_+^n}
+\left\{\sigma\mathcal F_h(q)+\operatorname{KL}(q\mid z)\right\}.
+\end{equation}
+The vector divergence uses the same summand as in the matrix case.
+No mass constraint is imposed in \eqref{eq:jko-prox}.
+\end{definition}
+
+\begin{proposition}[Scaling characterization]\label{prop:jko-scaling}
+Problem \eqref{eq:jko-entropic} has a unique minimizer of the form
+$\pi=\operatorname{diag}(a)\xi\operatorname{diag}(b)$, where $a,b>0$ satisfy
+\begin{equation}\label{eq:jko-scaling}
+\boxed{a=\frac{\operatorname{prox}^{\operatorname{KL}}_{\sigma\mathcal F_h}(\xi b)}
+{\xi b},\qquad b=\frac{r}{\xi^\top a}.}
+\end{equation}
+All vector quotients are understood componentwise.
+\end{proposition}
+
+\begin{proof}
+The feasible set is compact and contains the strictly positive plan
+$\mathbf1 r^\top/n$. The objective is continuous and strictly convex, hence
+has a unique minimizer. If an entry vanished, the directional derivative
+towards this positive plan would be $-\infty$ due to the term
+$\pi_{ij}\log\pi_{ij}$. The energy contributes either a finite derivative
+or $-\infty$ along the same segment. Thus the minimizer is strictly positive.
+
+Divide the objective by $\varepsilon$ and introduce multipliers $\lambda_j$
+for the column constraints. With $q=\pi\mathbf1$, stationarity gives
+\[
+\log\frac{\pi_{ij}}{\xi_{ij}}+\sigma\partial_i\mathcal F_h(q)+\lambda_j=0.
+\]
+Setting $a_i=\exp(-\sigma\partial_i\mathcal F_h(q))$ and
+$b_j=\exp(-\lambda_j)$ yields $\pi_{ij}=a_i\xi_{ij}b_j$. Consequently,
+\[
+q=a\odot(\xi b),\qquad r=b\odot(\xi^\top a),
+\]
+where $\odot$ denotes componentwise multiplication. The second identity
+gives the formula for $b$. Setting $z=\xi b$ in the first one yields
+\[
+\log(q_i/z_i)+\sigma\partial_i\mathcal F_h(q)=0.
+\]
+These are exactly the optimality conditions of the strictly convex problem
+\eqref{eq:jko-prox}. Hence $q=\operatorname{prox}^{\operatorname{KL}}_{\sigma\mathcal F_h}(z)$
+and $a=q/z$. Conversely, any positive solution of \eqref{eq:jko-scaling}
+satisfies feasibility and stationarity with $\lambda_j=-\log b_j$, which
+suffice by convexity.
+\end{proof}
+
+\begin{proposition}[Explicit proximal map and convergence]
+Let $\theta=\sigma/(1+\sigma)=2\tau/(\varepsilon+2\tau)$. Then
+\begin{equation}\label{eq:jko-explicit}
+\boxed{\bigl[\operatorname{prox}^{\operatorname{KL}}_{\sigma\mathcal F_h}(z)\bigr]_i
+=z_i^{1-\theta}\exp[-\theta(V_i+1)].}
+\end{equation}
+For any $b^{(0)}>0$, the generalized Sinkhorn iterations
+\begin{equation}\label{eq:jko-iteration}
+\boxed{\begin{aligned}
+a_i^{(\ell+1)}&=\exp[-\theta(V_i+1)]\,[(\xi b^{(\ell)})_i]^{-\theta},\\
+b_j^{(\ell+1)}&=\frac{r_j}{(\xi^\top a^{(\ell+1)})_j}
+\end{aligned}}
+\end{equation}
+converge to the scaling vectors in \eqref{eq:jko-scaling}.
+\end{proposition}
+
+\begin{proof}
+Since $\partial_i\mathcal F_h(q)=V_i+\log q_i+1$, the optimality condition
+of \eqref{eq:jko-prox} becomes
+\[
+(1+\sigma)\log q_i=\log z_i-\sigma(V_i+1).
+\]
+Exponentiating gives \eqref{eq:jko-explicit}. Dividing by $z_i$ and
+using \eqref{eq:jko-scaling} gives the stated iterations.
+
+For a positive matrix $K$, define $L_K(u)=\log(Ke^u)$ componentwise. If
+$\delta=\|u-v\|_\infty$, then $e^{-\delta}e^v\leq e^u\leq e^\delta e^v$.
+Multiplication by $K$ preserves these inequalities, so
+$\|L_K(u)-L_K(v)\|_\infty\leq\delta$. In the variable $u=\log b$,
+one full iteration reads
+\[
+G(u)=\log r-L_{\xi^\top}\bigl(-\theta(V+\mathbf1)-\theta L_\xi(u)\bigr).
+\]
+Applying the preceding bound twice yields
+$\|G(u)-G(v)\|_\infty\leq\theta\|u-v\|_\infty$.
+Since $0<\theta<1$, the contraction mapping theorem gives convergence
+to a unique fixed point in $\mathbb R^n$. Continuity gives convergence of
+$a^{(\ell)}$ as well, and Proposition~\ref{prop:jko-scaling} identifies
+the limiting plan.
+\end{proof}
+
+
+
 \newpage\printbibliography
 
 \end{document}
