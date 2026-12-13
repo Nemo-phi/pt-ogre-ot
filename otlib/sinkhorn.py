@@ -241,12 +241,12 @@ def sinkhorn_cv_iter(a,b,C,eps,prec=10**-6, iterMax = 5000):
 def sinkhorn_2D_grid(A,B,eps:float, prec=10**-6, iterMax = 5000, verbose=True):
     N,M = A.shape
 
-    idx_x = np.arange(N)
-    Cx = (idx_x[:, None] - idx_x[None, :])**2
+    idx_x = np.linspace(0,1,N)
+    Cx = (idx_x[:, None] - idx_x[None, :])**2 
     Kx = np.exp(-Cx/  eps)
 
-    idx_y = np.arange(M)
-    Cy = (idx_y[:, None] - idx_y[None, :])**2
+    idx_y = np.linspace(0,1,M)
+    Cy = (idx_y[:, None] - idx_y[None, :])**2 
     Ky = np.exp(-Cy /  eps)
 
     # Iterates
@@ -300,11 +300,11 @@ def sinkhorn_2D_cv_eps(A,B,list_eps:list[float], prec=10**-6, iterMax = 5000):
     # Plot
     fig, axs = plt.subplots(1, 1, figsize=(8, 7), sharex=True)
 
-    cost_min = min(cost_eps)
-    rel_cost = [(cost_eps[i]-cost_min)/cost_min for i in range(len(list_eps))]
+    #cost_min = min(cost_eps)
+    #rel_cost = [(cost_eps[i]-cost_min)/cost_min for i in range(len(list_eps))]
 
-    axs.plot(list_eps, rel_cost, marker="+")
-    axs.set_title("Relative difference of entropic plan cost to min cost")
+    axs.plot(list_eps, cost_eps, marker="+")
+    axs.set_title("Entropic plan cost in function of epsilon")
     axs.grid()
 
     plt.show()
