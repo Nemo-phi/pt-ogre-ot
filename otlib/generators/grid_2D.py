@@ -14,7 +14,11 @@ def generate_grid(method:str, N:int, parameter:list, seed = 1):
         Sigma = parameter[1]  # 2x2 matrix
         inv_Sigma = np.linalg.inv(Sigma)
         X, Y = np.meshgrid(np.arange(N), np.arange(N), indexing='ij')
-        R = np.exp(-(inv_Sigma[0, 0]*(X-mean[0])**2+ 2*inv_Sigma[0, 1]*(X-mean[0])*(Y-mean[1])+ inv_Sigma[1, 1]*(Y-mean[1])**2))
+        R = np.exp(-0.5 * (
+                inv_Sigma[0, 0] * (X-mean[0])**2
+                + 2 * inv_Sigma[0, 1] * (X-mean[0]) * (Y-mean[1])
+                + inv_Sigma[1, 1] * (Y-mean[1])**2
+                ))
         return R/(R.sum())
 
     if method == "mixed_gaussian":

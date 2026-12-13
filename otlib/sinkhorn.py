@@ -131,9 +131,21 @@ def sinkhorn_cv_eps(a,b,C,list_eps, method ="log_domain", prec=10**-6, iterMax= 
     P_eps = []
     cost_eps = []
     for epsilon in list_eps:
-        P, obj, hist = solve(a,b,C,epsilon,prec,iterMax, verbose=False)
-        P_eps.append(P)
-        cost_eps.append(obj)
+        P, obj, hist = solve(
+            a, b, C, epsilon, prec, iterMax, verbose=False
+        )
+        error = hist[2][-1]
+        if not np.isfinite(error) or error > prec:
+            print(
+                f"Warning: Sinkhorn did not converge "
+                f"for epsilon={epsilon}, error={error:.3e}"
+            )
+            P_eps.append(np.full_like(P, np.nan))
+            cost_eps.append(np.nan)
+            continue
+
+    P_eps.append(P)
+    cost_eps.append(obj)
     P_lp, cost_lp = otdiscrete_primal(a,b,C)
 
 
